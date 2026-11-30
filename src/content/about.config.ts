@@ -57,7 +57,7 @@ export const experience: Array<{
     lane: 'ecosystems',
     bullets: [
       'Leading student engineers from “project” to “product” readiness.',
-      'More than 2,000 students joined and over 1,000 took part, with 50+ hackathon submissions and a tour of about six universities.',
+      'More than 2,000 students joined and over 1,000 took part, with 50+ hackathon submissions and a tour of six universities.',
       'Running accelerators, reviews, and curriculum-aligned initiatives.',
     ],
   },
