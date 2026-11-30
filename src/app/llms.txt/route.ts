@@ -19,7 +19,7 @@ export async function GET() {
     '',
     `> ${seo.homeDescription}`,
     '',
-    `${DISPLAY_NAME} is the name ${LEGAL_NAME} writes and builds under; both names refer to the same person. Based in Lagos. Open to developer relations and developer experience roles, remote or relocating.`,
+    `${DISPLAY_NAME} is the name ${LEGAL_NAME} writes and builds under; both names refer to the same person. Based in Lagos. Open to developer relations, developer education and fintech engineering roles, remote or relocating.`,
     '',
     '## About',
     '',

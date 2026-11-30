@@ -21,7 +21,7 @@ export const seo = {
     'Opeyemi Bangkok, also known as Opeyemi Stephen, writes analysis of Web3 and African fintech, and courses and guides that teach developers to build.',
   aboutTitle: 'About Opeyemi Bangkok (Opeyemi Stephen)',
   aboutDescription:
-    'Opeyemi Bangkok, also known as Opeyemi Stephen: software engineer, technical writer and educator. Open to developer relations and developer experience roles.',
+    'Opeyemi Bangkok, also known as Opeyemi Stephen: software engineer, technical writer and educator. Open to developer relations, developer education and fintech engineering roles.',
   blogDescription:
     'Every piece Opeyemi Bangkok has published: analysis of Web3 and African fintech, a ten-part Solana whitepaper series, and React tutorials.',
 };
