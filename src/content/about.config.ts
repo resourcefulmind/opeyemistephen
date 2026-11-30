@@ -27,15 +27,15 @@ export const experience: Array<{
   bullets: string[];
 }> = [
   {
-    role: 'QA and Releases Manager',
+    role: 'QA and Release Manager',
     company: 'Solana Foundation (Solana Developer Platform)',
     period: '2026',
     lane: 'software',
-    current: true,
     bullets: [
       'The human gate between a fast-moving, AI-assisted codebase and production: every release read change by change, every migration checked against its rollback, and production verified by behaviour, not by tag.',
-      'Gated more than twenty production releases and stopped release-blocking defects before they reached users.',
-      'Built the Coinbase on-ramp integration end to end, from embedded orders to a reusable buyer token that lets a returning buyer skip verification, and hardened the MoneyGram flow with tests and production checks.',
+      'Approved 27 production releases between July and September 2026, reviewed 200 pull requests, and fixed the release automation itself in nine merged pull requests.',
+      'Filed 38 issues from a developer’s seat, 36 closed as fixed, including payment transfers that ignored the Idempotency-Key header so a retry could pay twice.',
+      'Wrote the stablecoin tutorials Issue a Regulated Stablecoin and Tokenize a Treasury Fund, and built a Coinbase embedded on-ramp stack (orders, buyer verification, a reusable buyer token) that closed unmerged when the Foundation retired the provider.',
       'Reviewed whole features and modules end to end, including Workflow Builder, the largest change shipped in my time there, testing each claim against the code rather than the description.',
     ],
   },
@@ -46,18 +46,29 @@ export const experience: Array<{
     lane: 'education',
     bullets: [
       'Designing the education arm for onboarding and maturing Solana builders.',
-      'Creating developer-ready curriculum and structured learning paths.',
+      'Co-wrote the developer curriculum and its Anchor workshops, used by more than 3,000 developers and still the entry path into the ecosystem.',
       'Bridging concept → protocol → shipped products for real ecosystems.',
     ],
   },
   {
-    role: 'Co-Lead — Builder Community',
+    role: 'Co-founder and Co-Lead, Builder Community',
     company: 'Solana Students Africa',
     period: '2025',
     lane: 'ecosystems',
     bullets: [
       'Leading student engineers from “project” to “product” readiness.',
+      'More than 2,000 students joined and over 1,000 took part, with 50+ hackathon submissions and a tour of six universities.',
       'Running accelerators, reviews, and curriculum-aligned initiatives.',
+    ],
+  },
+  {
+    role: 'Co-Global Ecosystems Lead',
+    company: 'GaiaNet AI',
+    period: '2025',
+    lane: 'ecosystems',
+    bullets: [
+      'Owned ecosystem strategy and the Guardian Programme through the token launch, as the network grew past 400,000 nodes.',
+      'Ran it on two tracks: content guardians before the launch, technical node operators after it.',
     ],
   },
   {
@@ -71,12 +82,14 @@ export const experience: Array<{
     ],
   },
   {
-    role: 'Co-Founder / Product',
+    role: 'Co-founder and CTO',
     company: 'Daneizo',
-    period: '2024',
+    period: '2023',
     lane: 'software',
+    current: true,
     bullets: [
-      'Building SME lending infrastructure to unlock capital access.',
+      'Lending and debt recovery for Nigeria’s informal traders: 100+ SMEs served, $466K processed, 96% repayment over 24 months.',
+      'Lead engineering, and wrote the transfer-safety layer: refunds only on the provider’s documented rejection codes, pending holds on unclear replies, and ops alerts on every failed refund.',
       'Designing underwriting logic and product go-to-market.',
     ],
   },
