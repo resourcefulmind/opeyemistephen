@@ -1,0 +1,174 @@
+---
+title: "Fit Africa Fest: the decision log"
+date: "2026-12-23"
+excerpt: "The engineering decisions behind the platform that ran Fit Africa Fest on Saturday 5th December 2026: for each one, the limit, the choice, and what the choice cost."
+slug: "lagos-festival-ticketing-decision-log"
+tags: ["Build Story", "Systems Design", "Decision Log"]
+author: "Opeyemi Stephen"
+coverImage: "https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1798024336/cover_ebck6a.png"
+canonicalUrl: "https://www.opeyemibangkok.com/blog/lagos-festival-ticketing-decision-log"
+type: "note"
+status: "published"
+---
+
+Companion to the essay ["How I built a Lagos festival's ticketing for $12"](/blog/lagos-festival-ticketing-for-12).
+
+
+These are the engineering decisions behind the platform that ran Fit Africa Fest on Saturday 5th December 2026.
+
+Each one gives the limit, the choice, and what the choice cost.
+
+Where a decision has a record in the repo, its number is given (ADR 0001 to 0009).
+
+The stack: Astro on Cloudflare Workers Free, one Cloudflare D1 database, Paystack for payments, Resend for email.
+
+## Where it runs
+
+### 1. Our own ticketing, not Luma (ADR 0001)
+
+- **Limit:** Luma pays hosts only through Stripe, and Stripe serves Nigeria through Paystack, so Luma can't support Nigeria-based accounts.
+- **Limit:** Luma keys every guest on an email address, and a group booking puts every extra ticket under the buyer's name, so a Plus-One gets a named ticket only as a separate guest, with their own email.
+- **Choice:** build Registration, Ticket and Check-in ourselves on Paystack, so the guest list lives in one place we control.
+- **Rejected:** a Paystack payment page with each paid guest copied into a free Luma list by hand, which meant about 200 entries and two lists to keep in sync.
+- **Ruled out, looking back:** a Google Form, which can't refuse the second scan of the same ticket, check people in on a phone that may lose signal, keep free guests out of the money, or tell the committee how many people to cater for.
+- **Cost:** everything Luma does for free, from the confirmation email to the check-in screen, had to be built.
+
+### 2. Astro on Cloudflare Workers Free, not Next.js on Vercel (ADR 0004)
+
+- **Limit:** money was tight, and the committee wasn't used to paying for software: about $25 a month for the paid plans would have looked like one expense too many, and a reason to go back to "just transfer to me".
+- **Limit:** Vercel's free plan forbids commercial use, and its fair use rules at the time counted taking payment from visitors as commercial.
+- **Limit:** a free Worker gets 10 ms of CPU per request, which Next.js through OpenNext does not reliably fit.
+- **Choice:** Astro, with the public pages built ahead of time as static files and the server kept to short routes.
+- **Rejected:** Next.js on Vercel Pro, at about $60 to the event, and Next.js on Cloudflare, likely to break the CPU limit.
+- **Cost:** a stack I don't usually ship with.
+
+### 3. One database for everything, the site's words included
+
+- **Limit:** the committee needed to change the FAQ, the programme and the sponsor list without asking me to redeploy.
+- **Choice:** every sale, free sign-up, Check-in and queued email, and the site's words, live in one D1 database; sponsor logos sit in Workers KV.
+- **Choice:** public pages are cached at Cloudflare's edge for 60 seconds (`s-maxage=60`).
+- **Cost:** an admin's edit can take up to a minute to show.
+
+## Money
+
+### 4. A Ticket exists only when the server has proof
+
+- **Limit:** a browser can say "I paid" whether it did or not.
+- **Choice:** a Ticket is issued only after our server calls Paystack's `transaction/verify`, or after Paystack's signed webhook arrives, or when a named staff member records an in-person sale, or when an admin issues a free Committee Guest Ticket, with no payment.
+- **Cost:** two paths, the redirect and the webhook, can report the same payment, so a payment reference already recorded is answered without issuing a second Ticket (`src/lib/online/confirm.ts`).
+
+### 5. The database settles the race for the last Place
+
+- **Limit:** 200 Places, and two buyers can reach the last one in the same second.
+- **Choice:** a buyer's Hold is one conditional `INSERT … SELECT` that writes only if the Places taken, plus this buyer and their Plus-One, still fit under capacity.
+- **Choice:** the same statement refuses a payment that would cross the Paystack limit (decision 7).
+- **Cost:** a Hold lasts 30 minutes, so an abandoned checkout keeps a Place that long before giving it back.
+
+### 6. The price froze at the first payment (ADR 0006)
+
+- **Limit:** ₦50,000 was the price announced in the gym groups.
+- **Choice:** the price locks once anyone has paid, and the only percentage discount is a Promoter Code: a fixed percentage off, for up to a set number of buyers.
+- **Rejected:** early-bird or tiered pricing.
+- **Cost:** none of the 56 codes made a sale, so the discount machinery went unused.
+
+### 7. A personal Paystack account with an ₦8m ceiling (ADR 0003)
+
+- **Limit:** Fit Africa Fest had no corporate bank account, and Paystack pays a registered business only into an account in its exact name.
+- **Choice:** a committee member opened a Paystack Starter account, and the committee got access to its dashboard.
+- **Limit:** a Starter account stops taking payments at ₦8,000,000, about 160 Registrations.
+- **Choice:** the system warns the admins well before the limit and refuses any online payment that would cross ₦8,000,000, leaving in-person sales open.
+- **Choice:** a group of five waiting to pay counts once against the limit, as one payment.
+- **Rejected:** our own bank account with transfers matched by hand, because a fake transfer screenshot can't be caught.
+- **Rejected:** Flutterwave, Monnify, OPay and others, which would have saved little at best, with unpublished limits or pricing.
+- **Cost:** every online payment paid Paystack's full checkout fee.
+
+### 8. The online buyer paid Paystack's fee
+
+- **Limit:** a committee member selling in person took ₦50,000 with no fee.
+- **Choice:** online buyers paid the ticket price plus Paystack's fee, shown before paying.
+- **Cost:** my read is that the fee kept people away; only 2 of the 10 online checkouts were paid.
+
+## Free and paid
+
+### 9. Free sign-ups in their own table (ADR 0005)
+
+- **Limit:** every count of Places, money, refunds and guest lists was written and tested against paid Tickets.
+- **Choice:** free sign-ups for the morning workout live in their own table, so no money or capacity query can include them by mistake.
+- **Choice:** the two meet only at the ticket page, at the gate, and in the upgrade, when someone who signed up free pays for a Ticket.
+- **Cost:** the gate and the People page read two tables instead of one.
+
+### 10. Groups of five, with no Plus-Ones (ADR 0007)
+
+- **Limit:** a Squad of five pays ₦200,000 together.
+- **Choice:** Squad members bring no Plus-Ones.
+- **Reason:** with a Plus-One each, ten people would get in for ₦20,000 a head, which the committee judged a loss, and any five couples could pay less than the ordinary price. The committee's poll leaned the same way, 3 to 2, and I kept it.
+- **Cost:** a couple is better off buying one ordinary ticket.
+
+### 11. Committee guests are free Tickets kept out of the money (ADR 0008)
+
+- **Limit:** on 3 December the committee agreed each member could bring five guests free.
+- **Choice:** an admin issues them as ₦0 Tickets that sit outside every money total.
+- **Rejected:** recording them as sales and cancelling the debt, which would have put sales that never happened into the books.
+- **Cost:** the database still marks them `cash`, because SQLite can't change a `CHECK` constraint without rebuilding the table, and that wasn't worth the risk two days before the festival.
+
+## The gate
+
+### 12. The Door Check-in app works with no signal (ADR 0002)
+
+- **Limit:** the venue's signal at the gate was known to be unreliable, so I built for the worst case.
+- **Choice:** the phone downloads the whole guest list into IndexedDB before the gate opens and checks each code on the phone.
+- **Choice:** with signal, the phone gives the server two seconds to confirm each Check-in; with no answer, it decides alone and saves the Check-in to send later.
+- **Choice:** saved Check-ins are sent when the phone detects a connection, when someone returns to the app, and every five minutes while it is open.
+- **Accepted:** two phones that are both offline can each admit the same code once before they sync, and the admins see the conflict.
+- **Choice:** the screens are plain: white for a first morning scan, Guest in neon or Plus-One in blue at night, and red for every refusal.
+- **Choice:** the tests ran the app with the network switched off (a ticket admits once, a repeat is refused, a conflict between two phones is logged), and two real phones were drilled in airplane mode.
+- **Result:** one phone, 207 morning Check-ins, no conflicts, and 25 Check-ins that waited more than ten minutes to reach the server, the longest about 83 minutes.
+
+## Email
+
+### 13. Every email to a guest waits in a queue
+
+- **Limit:** Resend's free plan sends 100 emails a day.
+- **Limit:** a Workers Free cron run gets 10 ms of CPU, and the first QR code drawn in a cold start measured about 7 ms.
+- **Choice:** no email to a guest is sent directly; each is a row in an outbox, and a cron job sends one a minute.
+- **Choice:** emails for free sign-ups stop after 60 of the day's 100, so 40 are always left for paid Tickets, so a paid Ticket is never held back.
+- **Choice:** the thank-you emails leave 10 a day free, so the committee can still sign in.
+- **Cost:** the 508 thank-yous took six days, 8 to 13 December.
+
+### 14. WhatsApp by a button, not by the API
+
+- **Choice:** I built sending each Ticket through WhatsApp's official Cloud API, from the committee's own number.
+- **Limit:** the API needs a Meta business account, which needed a Facebook account.
+- **Result:** the API sent nothing; a button that opens WhatsApp with the message already written did the job, with a person pressing send.
+
+## People and process
+
+### 15. Staff see only what their job needs
+
+- **Choice:** staff sign in with a link sent to their email, so there are no passwords to forget or leak.
+- **Choice:** an admin sees everything, a committee member selling tickets sees only their own sales, and the person at the gate sees names and no money.
+- **Choice:** changes to sales go into an audit log.
+- **Result:** the selling role went unused; I entered every in-person sale myself.
+
+### 16. Every change ran on a copy first
+
+- **Choice:** a staging copy of the whole platform, with its own database, takes every change before production.
+- **Choice:** the database changed through 24 numbered migrations, applied to staging first.
+- **Choice:** 67 test files for the server and 25 for the browser.
+- **Choice:** a test-mode payment and a full data deletion were drilled on staging first.
+
+### 17. Built to delete, then kept (ADR 0009)
+
+- **First choice:** delete everyone's personal details on 31 January 2027, keeping only the Mailing List and totals, drilled for real on staging.
+- **Change:** after the festival the committee decided to keep attendees' details and told them so.
+- **Choice:** on 7 December the deletion came out of production, and the record says why.
+- **Cost:** the tables for the kept totals stay in the schema, empty, because dropping them needs a migration for no gain.
+
+### 18. A spec before every big feature
+
+- **Choice:** before each big feature, a spec: the problem, what success looks like, what is out of scope, and every decision with its reason.
+- **Choice:** a decision record for any trade-off a future reader would question.
+- **Result:** 7 specs, 9 decision records and 76 merged pull requests, 75 of which record how they were tested.
+- **Result:** built with my coding agent; commits landed on 22 days between 16 October and 8 December.
+
+---

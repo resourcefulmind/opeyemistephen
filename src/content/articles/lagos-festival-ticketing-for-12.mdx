@@ -1,0 +1,204 @@
+---
+title: "How I built a Lagos festival's ticketing for $12"
+date: "2026-12-23"
+excerpt: "Everything ran on free plans. On the day, 207 people came through the morning gate, checked in on one phone, while the signal came and went."
+slug: "lagos-festival-ticketing-for-12"
+tags: ["Build Story", "Systems Design", "Offline-First", "Payments", "Lagos"]
+author: "Opeyemi Stephen"
+coverImage: "https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1798024336/cover_ebck6a.png"
+canonicalUrl: "https://www.opeyemibangkok.com/blog/lagos-festival-ticketing-for-12"
+type: "case-study"
+status: "published"
+---
+
+*Our gym group's end-of-year party became the Lagos Mainland's own fitness festival, and its home online was my job. Three days after the first spec, it could sell tickets. On the day, 207 people came through the morning gate, checked in on one phone.*
+
+## In short
+
+- I took on its digital experience, from the first link shared in a WhatsApp group to the scan at the gate.
+- Everything ran on free plans, and the only cost was the domain, about $12.
+- We planned for 200 people: 627 signed up, 207 came to the morning workout and 65 came to the after party.
+- I built it with a coding agent, and every big feature started as a written spec.
+- Before the code, I wrote down what could break and what we'd do about each. When the signal dropped at the gate, the answer was already there.
+- Every engineering decision, with what it cost, is in the [decision log](/blog/lagos-festival-ticketing-decision-log).
+- The site is still live at [fitafricafest.com](https://fitafricafest.com), and a public copy of the code, without its history, is [on GitHub](https://github.com/resourcefulmind/fit-africa-fest-public).
+
+---
+
+At 7:20am on Saturday 5th December, the gate opened at Welcome Centre Hotels on Airport Road in Ikeja. I was standing at it with one phone, and the whole guest list was already on it.
+
+Each guest held up the QR code from their ticket. I scanned it, the phone confirmed it was genuine and unused, and they took a wristband and walked in. By 10:31am, 207 people had come through for the Morning Workout.
+
+The signal at that gate came and went. Between 9:11 and 9:44, 12 of the 14 Check-ins couldn't reach the server for more than ten minutes. Nobody in that line waited for it: the phone gives the server at most 2 seconds, then decides alone.
+
+What made that morning work was decided weeks earlier, and written down before any code was.
+
+## How did a gym party end up needing its own ticketing?
+
+Every year our gym group throws an end-of-year party. Some of us now train at another gym nearby, and we have never run it under either gym's name. We are just people who can bring gyms together.
+
+In 2026 we asked what we could do differently. Some of us had been to VerveLife, Interswitch's yearly fitness party in Lagos, and the answer was something bigger than us: the Lagos Mainland's own fitness festival. At first it was going to be the two gyms in our area. But why go at all if we can't go hard?
+
+Fit Africa Fest became a one-day festival: a free morning workout, open to gyms, fitness clubs, activity clubs and run clubs from all over Lagos, and a paid after party at night.
+
+In early October, its home online became my job. Tickets weren't part of the ask.
+
+The party had used Luma before, but Luma pays hosts only through Stripe, and its own help page says it can't support accounts based in Nigeria. A paid event there could not take a single naira.
+
+I proposed building ticketing into the site, and the committee agreed. The first spec was written on 16 October. By 19 October the site could sell tickets.
+
+## What did free plans and a Lagos crowd rule out?
+
+Money was tight, and the committee wasn't used to paying for software. The paid plans would have come to about $25 a month at the cheapest, and that would have looked like one expense too many: a reason to go back to "just transfer to me" while someone writes the names down. I had to show what was possible for nothing. Each part of the system below was built around a limit like that one.
+
+- **Hosting had to be free and allow selling.** Vercel's free plan then forbade taking payments, so the platform runs on Cloudflare's free plan, which allows it but gives each request 10 milliseconds of computing. Astro, the framework I chose, fits inside that. Next.js, the one I usually use, doesn't reliably.
+- **Email was capped at 100 a day.** Every ticket and thank-you email waits in a queue that sends one a minute.
+- **The payment account was in one person's name.** The festival had no corporate bank account yet, so a committee member opened a personal Paystack account, and Paystack stops those at ₦8m. The site closes online checkout before a payment could cross it.
+- **People buy from people.** Only 2 people paid online, and almost everyone else paid a committee member they knew, so the site had to make tickets for sales it never saw.
+- **The morning had to be free.** Free sign-ups were asked for on 28 October and built that day. We planned for 200 people, and 501 signed up for the free morning alone.
+
+![Running total of sign-ups from 4 November to 5 December 2026, passing the planned 200 on 24 November and ending at 627.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1798024336/chart-1-signups_jxgubi.png "Figure 1. Sign-ups, running total.")
+
+A Google Form would have been too cumbersome. Someone would have had to match every bank transfer to a name by hand, then search a spreadsheet at the gate while the line grew.
+
+Committee members did the selling, mostly in conversation, and the site's job was to turn each sale into a ticket and keep the count.
+
+## How do I build with a coding agent?
+
+From 16 October to 8 December, the platform took 315 commits, 76 merged pull requests, 7 specs and 9 decision records. Commits landed on 22 of those 54 days.
+
+The agent writes most of the code. My part is deciding what the code is for, and every big feature goes through the same steps:
+
+1. **Questions.** The agent asks me about the idea until every decision has an answer and an owner.
+2. **A spec.** It states the problem, what success looks like in terms a test can check, and what is out of scope.
+3. **Shared words.** A glossary pins down the festival's 44 terms, such as Guest, Plus-One and Check-in, so each means one thing in the code and in conversation.
+4. **Decision records.** When a choice is a real trade-off, I write down what we chose, what we turned down and what it costs.
+5. **Tests first.** Each test is written to fail on the old code, before the code that passes it.
+6. **Review.** The agent checks the finished change against what its spec asked for.
+7. **Staging, then proof.** Every change runs first on a full copy of the platform, and all but one pull request records how it was tested.
+
+Each spec has a table of its decisions, with a column for who made each one. 114 say me and 25 say the agent, where it proposed something I hadn't thought of and I accepted it. Three are split between us, and one went to a committee vote.
+
+The agent made it fast, and those tables record which calls were mine, so you can check them.
+
+## What does the whole system look like?
+
+Every choice in this system had to pass two tests. Does the work run where it costs nothing? And is it what works best for the person on the other end: the buyer, the committee member selling to a friend, the person holding the gate phone?
+
+Most choices passed both. The agent proposed drawing the ticket page's QR code on the buyer's own phone, and I kept it. The server doesn't draw the picture each time a ticket is opened, and the ticket appears at once. Tickets also go out through a WhatsApp button, because that's where people in Lagos already are, and a committee member tapping send costs nothing.
+
+When the two tests pulled apart, the person won. Free email meant 100 a day. So the ticket shows on screen the moment Paystack confirms the payment, and the email follows from the queue, minutes or hours later.
+
+![A hand-drawn diagram of the system. At the top, three phones: the buyer's phone draws the QR code and keeps the ticket link; the committee's phones record sales paid to them and send tickets on WhatsApp; the gate phone keeps its own copy of the guest list and decides alone when it must. All three connect to one server on Cloudflare's free plan, which caches public pages for 60 seconds, runs checkout and admin, and sends one email a minute. Below the server sit one database, the only record of truth, and three outside services: Paystack takes the money and answers whether it was paid, Turnstile tells people from scripts, and Resend delivers email, 100 a day.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858694/diagram-system_risnko.png "Figure 2. Where the work happens. The two phones in yellow do work the server would otherwise pay for.")
+
+Under all of it sit a few kinds of record, drawn in Figure 3.
+
+![A hand-drawn diagram of the data. A Payment, what Paystack confirmed, pays for a Registration, one purchase that is held, then paid, expired, needs refund or cancelled; its reference can be stored only once. A Registration makes one or more Tickets, one per person, each with a random 26-character code that is never repeated. A Free sign-up sits in its own table with no money in it, and can become a Registration. Tickets and free sign-ups are scanned by their code into a Check-in, one per code per half of the day; a second scan of the same code from another phone becomes a Conflict, kept for me to look at. Tickets and free sign-ups wait in the Outbox to be emailed.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858693/diagram-data_pvhbyz.png "Figure 3. The records underneath. The rules in yellow are enforced by the database itself.")
+
+The rules that matter most are in the database, so a mistake gets refused. A ticket code can't exist twice. A Paystack payment can be stored only once, so a repeated confirmation changes nothing. Each code gets one check-in per half of the day, and a later scan from another phone is kept apart as a conflict for me to look at. A free sign-up can't touch the money, because it isn't in the same table. None of that depends on code I might change in a hurry on a busy night.
+
+## One ticket, from sale to gate
+
+### How is a ticket sold?
+
+A ticket starts when someone clicks Pay. At that moment the site holds one of the 200 paid spots for them, for 30 minutes.
+
+![A hand-drawn flow: the buyer clicks Pay; if one of the 200 spots is free it is held for 30 minutes; Paystack takes the payment; our server asks Paystack whether it was paid for the right amount; only then is a ticket made, once, and sent as a link by email and a WhatsApp button. A sale paid to a committee member by bank transfer is recorded by me and makes a ticket the same way.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858694/diagram-ticket-sale_m8xsqw.png "Figure 4. How a ticket is sold.")
+
+The 200 spots are counted in a single step inside the database. When two buyers race for the last spot, only one can get it, and an automated test sends both requests at once to prove it.
+
+Paystack then takes the payment. A ticket exists only after our server has asked Paystack directly whether the payment went through, for the right amount. A browser saying "I paid" counts for nothing.
+
+When someone paid a committee member by bank transfer instead, the committee member sent me their details. I recorded the sale, and the same part of the system made the ticket.
+
+The ticket itself is a link with no login, because a login would shut out people who won't keep a password for one party. Anyone can forward it, but the gate admits each ticket once, so a forwarded screenshot can't let two people in.
+
+The agent also proposed a bot check on the ticket form, because a script could hold every spot for 30 minutes and make the festival look sold out.
+
+![Four tickets recreated from the real app with made-up names: a neon Guest ticket for Tolu Adebayo; a blue Plus-One ticket for Kemi Okafor; a neon Guest ticket for Zainab Bello, a member of the Squad Surulere Steppers; and a neon Guest ticket named Adaeze Nwosu's Guest 1, a committee member's free guest. Each has its own QR code.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1798024336/shots-tickets_mxzz9a.png "Tickets, recreated from the real app with made-up names: a Guest, their Plus-One, a member of a Squad of five, and a committee member's free guest.")
+
+### How is it checked at the gate?
+
+The spec ranked selling first, so the Door Check-in app came later. It was built in one day, on 29 October.
+
+The first decision was what the QR code holds: a random code, nothing signed or secret. The phone downloads the whole guest list before the gate opens and checks each code against it, so it needs no signal to say yes.
+
+That choice carries a risk, written down in decision record 0002. Two phones with no signal could each let the same ticket in once before they sync. I accepted that for a crowd that mostly knows each other, rather than make every scan wait on the network.
+
+With signal, the phone gives the server two seconds to confirm each Check-in, so a ticket already used at another gate is refused there and then. If no answer comes, the phone decides alone and saves the Check-in. It sends it once there is signal and the app is open.
+
+![A hand-drawn flow: the phone reads the QR code and checks the guest list stored on it; a code not on the list, or already checked in, gets a red screen; with signal the screen says Checking and the server has 2 seconds to confirm; with no answer or no signal the phone decides alone and saves the Check-in to send later; a yes shows white for the morning band, neon for a Guest or blue for a Plus-One at night.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858693/diagram-gate-check_expkmc.png "Figure 5. How a ticket is checked at the gate.")
+
+The agent proposed what the phone should keep: names, codes and only the last four digits of each phone number. A phone lost at the gate leaks nobody's number.
+
+The screens are plain, and every refusal is red. The morning yes is white, and the agent proposed printing the workout wristband white to match: red and white reads as first aid at events, and red already meant no.
+
+The first version had a bug. While the phone waited for the server, a second tap could show the same person as already checked in. By that evening the phone showed "Checking" and took nothing else until it had an answer.
+
+Before the day, tests ran the app with the network off, and we drilled it with two real phones in airplane mode.
+
+On the 5th it was one phone, with 207 Check-ins in the morning, 65 at night and no conflicts. One phone can't test the risk in decision record 0002, so that one was never tried on the day.
+
+![Seven screens of the Door Check-in app, recreated with made-up names: ready to scan, with 64 people on the list, ready offline and nothing waiting to send; the Checking screen, shown while the phone waits for the server; a white screen for the morning, Bisola Akande, workout wristband; a red screen, already checked in to the Morning Workout at 7:25am; no signal, with two checked in and one waiting to send; a neon screen at night, Guest, Tolu Adebayo, neon wristband; and a blue screen at night, Plus-One, Kemi Okafor, blue wristband.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1798024336/shots-door_xhrx2d.png "The Door Check-in app, recreated with made-up names: ready, checking, a morning yes, a refusal, no signal, and the two night wristbands.")
+
+![Morning Workout Check-ins per quarter hour from 7:15am to 10:30am, 207 in all.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858693/chart-2-gate_dklcvn.png "Figure 6. The morning gate, per quarter hour.")
+
+## What could break it, and what broke?
+
+On 16 October, before a single sale, the spec listed 17 risks, each with a safeguard. Table 1 shows the ones that mattered most, and what each one cost.
+
+| If this happens | The system | What it costs | On the day |
+|---|---|---|---|
+| The signal drops at the gate | The phone decides alone and sends the check-in later | Two offline phones could each admit the same ticket | Between 9:11 and 9:44, 12 check-ins waited up to 33 minutes. 12 more, scanned in the gate's last five minutes, reached the server at 11:49, most likely once the phone came back out. The phone gave the server at most 2 seconds, then decided alone. |
+| Two buyers want the last spot | One step in the database decides; one of them gets it | A held spot can sit unsold for 30 minutes | The 200 spots never ran out |
+| A fake or repeated payment message | The server asks Paystack, and a payment can be stored only once | Every buyer waits a moment longer | Covered by tests |
+| The 100 emails a day run out | One email a minute, with room always kept for tickets and staff sign-in | An email can arrive hours late, after the ticket is already on screen | The 508 thank-yous took six days |
+| A gate phone is lost | It holds names and the last 4 digits of phone numbers, and the app deletes them the next time it is opened after 4am the night after the festival | The gate can't search by a full number | No phone was lost |
+| Cloudflare or the database goes down | The gate keeps working from its own list, and a ticket already open still shows | Sales and sign-ups stop | It didn't happen |
+
+*Table 1. The failures planned for, and the day.*
+
+The last row wasn't on the list of 17. I'd add it now, and for one festival the answer would be to wait for Cloudflare to come back.
+
+The biggest miss wasn't on the list either. I designed the selling for buyers, but my first users were the committee. The site let each member record their own sales. Nobody did. Selling happened at the gym, in conversation, and ended with "just transfer to me". Buyers trusted the seller, so they took on the seller's view of the website too. Of the 7 single online checkouts that stopped before paying, 2 became transfers to a committee member, one of them within five minutes.
+
+The day tested one row hard, and it was the one I'd thought about longest. Because the failures were written down first, I had already decided what the gate would do when the signal went, weeks before it went.
+
+## What breaks at ten times the size?
+
+Picture the same festival with 2,000 people instead of 200, or a paid concert where nobody knows anybody.
+
+Most of the core holds. One step still decides the last spot, however many people race for it. The server still asks Paystack before it makes a ticket. A guest list of 2,000 names still fits on a phone, and free sign-ups still can't touch the money. The 10 milliseconds doesn't change at all, because it's a limit on each request, not on each person.
+
+The free plans are what break first, and each has a price:
+
+- **Email.** 100 a day means 2,000 ticket emails take 20 days. Resend's $20 plan sends 50,000 a month.
+- **Payments.** A personal Paystack account stops at ₦8m. With a corporate bank account, the same Paystack account becomes a registered business, and the limit goes.
+- **Traffic.** Cloudflare's free plan allows 100,000 requests a day, and a launch day at that size could pass it. The paid plan is $5 a month.
+- **People.** Refunds and in-person sales recorded by hand worked for one person and one party. At 2,000, they need the screens I chose not to build.
+
+A crowd of strangers would change the design more than the extra people would. Two offline phones admitting one ticket was a fair risk because most guests knew each other, and a shared screenshot would be noticed. A crowd of strangers has every reason to share one, and 2,000 people need several phones at several lanes. So I'd flip the gate. Each phone would get only the tickets for its own lane, so no two phones could admit the same code. The queue would slow down, which is the thing this design protected.
+
+Most of this system would cope with ten times the people. The part I'm proudest of, every phone holding the whole guest list, would have to change, because it was built for a crowd that mostly knew each other.
+
+## And the 508 thank-you emails?
+
+After the festival, the committee wanted to thank everyone, and I wanted each email to be about the person reading it. The spec was agreed on 7 December.
+
+The spec asked for three things. Every email opens with that person's own minute. It fits the free plan's 100 emails a day. And each address gets one, once.
+
+The questions came first. Two people who shared an email address get one email, telling the best moment at that address. The greeting uses the first name as the person typed it. I decided to tidy names typed all in capitals; the agent proposed doing the same for names typed all in lower case, and leaving short capitals alone, because in our list they were initials.
+
+Then the data showed people were using one box on the sign-up form differently than I'd assumed. The sign-up form had a box for a child. 112 of the 114 addresses with only a child's sign-up held just one child, and 90% of child sign-ups had ticked the mailing list, against 38% of adults'. Most were adults who had ticked the child box for themselves, so their emails were rewritten to speak to the person named, before anything was sent.
+
+The database refuses a second email to the same address.
+
+The checks came before and after the send. Seven test emails with made-up names went to our own inbox first, and the send button stayed locked until I ticked that I had read them on my phone. After the send, I picked five people at random and checked their times against the database.
+
+The send started on 8 December. The last of the 508 went at 2:05am on Sunday 13th December, and none failed.
+
+If you came to the morning, your email opened with the minute you walked through the gate and your place in the line: number 38 of 207, say. If you signed up and couldn't come, it gave you the minute you signed up, because that still counted.
+
+![A thank-you email to Tolu: 7:46am, the minute you walked through our gate, number 38 of the 207 people who came to the Morning Workout.](https://res.cloudinary.com/resourcefulmind-inc/image/upload/v1797858694/thank-you-email_vhwzu0.png "A thank-you email, recreated with a made-up name.")
+
+It started as a way to make a party better, and the last thing it did was send 508 emails, almost all of them opening with the reader's own minute.
